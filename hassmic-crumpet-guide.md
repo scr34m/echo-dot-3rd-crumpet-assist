@@ -198,36 +198,50 @@ cd echo-dot-assist     # on the Mac; $PWD below is this dir
 
 ## 6. Flash — on macOS, from RAM recovery (NOT YET DONE)
 
-**Which slot — resolved** (from `echo-mt8167-installer/tools/install_transaction.py` + `install_slot.py`):
+**Which slot — resolved** (from `echo-mt8167-installer/tools/install_echo.py`, `install_transaction.py`,
+`install_slot.py`, `recovery/initramfs/sbin/crumpet-flash.sh`):
 
 - We boot **slot A** (`ubiblock1_0`, rooted `boot_a` + stock `system_a`). The installer picks
-  `target = the inactive slot` → **slot B**, after checking the live slot equals `--expect-active-slot`.
-- In one transaction it: re-applies the **bootchain patch** (`install_bootchain`, donor), **Root-ADB-patches
-  `boot_B`** with our `adbkey.pub` (`patch_fireos_root_adb.py`), writes our **hassmic image to `system_B`**,
-  then **activates slot B** (`bcb-activate`). Any failure → **automatic rollback** to the pre-write
-  snapshot, RAM recovery stays up.
-- So **root is preserved**: the installer roots the target slot's boot itself — booting the inactive slot
-  does *not* lose root. **Slot A stays rooted + stock** as the rollback/fallback. The concern about losing
-  root by switching slots does not apply here.
+  `target = the inactive slot` → **slot B**, after checking the live slot equals `--expect-active-slot`
+  (`crumpet-flash.sh` also refuses to overwrite the *active* slot, so B is the only writable target).
+- In one transaction it: re-applies the **bootchain patch** (`install_bootchain`, donor), writes
+  `boot.img` **raw** to `boot_B` and `system.img` raw to `system_B` (`crumpet-flash.sh <part>_b … --raw`
+  → `crumpet-mtd write <dev> 0 <img>`), then **activates slot B** (`crumpet-bcb.sh activate b`). Any
+  failure → **automatic rollback** to the pre-write snapshot; RAM recovery stays up.
+- **Key point:** `install_transaction` does **not** Root-ADB-patch the boot (that is only the separate
+  `--root-adb` mode). It writes whatever `boot.img` you give it, verbatim. So **`boot.img` must already be
+  the rooted boot** — "the same boot the Echo already boots".
+- Therefore **root is preserved**: we feed slot B the *rooted* boot, so it boots rooted with our adb key.
+  **Slot A stays rooted + stock** as the rollback/fallback. The earlier concern about losing root by
+  switching slots does not apply.
 
-Prerequisites (note: these differ from the bare command the echo-dot-assist repack prints):
+The `images/` directory (prepared at `echo-dot-assist/flash-images/`, git-ignored):
 
-- Run it **from the RAM recovery** that rooted the Echo (re-enter the exploit); `install_slot` refuses
-  outside recovery (`getprop ro.echo.recovery`). Not from the normal rooted OS.
-- `--images` needs **both** `system.img` (= our `firmware/crumpet/system-hassmic.img`, renamed) **and**
-  `boot.img` = the **stock** crumpet boot (unpatched). A clean copy is in the pre-root backup:
-  `installer/backup-01/mtd15-boot_b.bin` (slot B was left stock). *Not* `mtd13-boot_a.bin` if that was
-  dumped after patching — here backup-01 predates the root, so either is stock, but use the one verified
-  against the firmware.
-- `--adb-public-key ~/.android/adbkey.pub` — the only key Root-ADB will trust (screenless device).
-- `--donor-dir <NS6548/3252 donor cache>` (the one from the root step), `--expect-active-slot a`,
-  `--work <new empty dir>` (rollback snapshot; needs free disk).
+- `system.img` = our `echo-dot-assist/firmware/crumpet/system-hassmic.img` (111 271 936 B,
+  sha256 `63dfa422…`).
+- `boot.img` = the **rooted** boot saved by the root step:
+  `installer/bundle/private-backups/root-adb-*/root-adb-boot.img` (7 792 640 B, sha256 `7649ecf5…`; this
+  is the exact boot slot A runs, with *our* `~/.android/adbkey.pub` baked into its ramdisk). `crumpet-flash.sh`
+  accepts any boot image 2048 … 15 990 784 B and writes it at offset 0, so the unpadded 7.8 MB image is fine.
+  **Not** the stock `mtd15-boot_b.bin` (that would boot slot B *unrooted*).
 
-**Recommended:** drive it through `tools/install_echo.py` **Mode 1 (`--images`)** — the same top-level tool
-used for rooting — which wires `patch_fireos_root_adb.py` + `install_bootchain` + `install_transaction`
-together and handles slot activation, rather than calling `install_transaction.py` raw (which does **not**
-itself Root-ADB-patch the boot, and whose required `--expect-active-slot` the repack's printed command
-omits).
+Run it through `tools/install_echo.py` (its image-install path boots RAM recovery from fastboot **and** runs
+`install_transaction`, so it is one interactive command — no separate "enter recovery" step):
+
+```sh
+# Run from the FULL extracted bundle (installer/bundle/), not the git clone — the clone is missing
+# assets/rollback/tools.json and install_echo.py aborts with "Missing bundle file". Same dir we rooted from.
+cd installer/bundle
+python3 tools/install_echo.py \
+  --images  /Volumes/Samsung_T5/research/firmware/echo_dot/echo-dot-assist/flash-images \
+  --donor-dir /Volumes/Samsung_T5/research/firmware/echo_dot/installer/bundle/donor-cache \
+  --config -
+# --config - = install the images without EchoMuse data setup; the adb key is already in boot.img.
+# It prompts you to put the Dot into fastboot (unplug, hold Action, plug power), then does the rest and powers off.
+```
+
+(Calling `install_transaction.py` raw also works but needs the Dot *already* in RAM recovery and the
+`--expect-active-slot a` / `--serial` flags set by hand — `install_echo.py` fills those in.)
 
 **First boot can take several minutes** — not a brick. Logs: `/data/local/hassmic/boot.log`.
 
