@@ -1,0 +1,11 @@
+# Downloaded installer bundle (untrusted archive) and anything it generates.
+installer/
+
+# Local clone of the forked installer repo (has its own git history).
+echo-mt8167-installer/
+echo-dot-assist/
+
+private-backups/
+donor-cache/
+*.sanitized.bin
+*.sanitized.dtb

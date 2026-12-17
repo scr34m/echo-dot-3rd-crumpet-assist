@@ -67,10 +67,13 @@ this unit's own captured bootchain plus two signed Fire OS 6.5.4.8
 
 - [x] UART console up on the live board, stock boot log captured, 2023 era.
 - [x] Profile matched against both research repos ([compare-repos.md](compare-repos.md)).
+- [x] USB test-pad data path works; **LK Fastboot `0bb4:0c01` reached**.
+- [x] **BROM `0e8d:0003` present** — bonus rescue path confirmed.
 - [ ] SoC date code + NAND chip read.
-- [ ] Action+power → LK Fastboot `--check` (confirm product/lock/LK match).
-- [ ] TWRP RAM-boot + full verified NAND backup.
-- [ ] BROM check (button test) — optional rescue path.
+- [ ] Installer Mode 0 (read-only): `device-report.txt` + full verified NAND backup.
+- [ ] Persistence decision (per-unit patch) — only after the backup.
+
+Procedure: [install-guide.md](install-guide.md).
 
 ## USB access (fastboot / BROM) — test pad map
 

@@ -1,8 +1,9 @@
 36EBT3 with a clock
-C78MP8 - crumpet - https://github.com/Manantra/echo-dot-crumpet-research
+C78MP8 - crumpet
 
 https://github.com/Gamer92000/echo-dot-assist
 https://github.com/Gamer92000/echo-dot-assist/issues/135
+https://github.com/Gamer92000/echo-dot-assist/issues/178
 
 https://github.com/ale1800/LocalDot
 
