@@ -196,23 +196,38 @@ cd echo-dot-assist     # on the Mac; $PWD below is this dir
    `system_file:s0`, and all 2751 stock files kept their real owners and contexts
    (`mixer_exec`, `BTSinkPlayer_exec`, …). **This is the check that the boot-hang bug was avoided.**
 
-## 6. Flash — on macOS (NOT YET DONE)
+## 6. Flash — on macOS, from RAM recovery (NOT YET DONE)
 
-With the Echo back in the RAM recovery that rooted it:
+**Which slot — resolved** (from `echo-mt8167-installer/tools/install_transaction.py` + `install_slot.py`):
 
-```sh
-cp firmware/crumpet/system-hassmic.img /path/to/echo-mt8167-installer/transaction-images/system.img
-python3 tools/install_transaction.py --adb adb --serial <recovery serial> \
-  --images <that images dir> --work <new work dir> --donor-dir <donor cache>
-```
+- We boot **slot A** (`ubiblock1_0`, rooted `boot_a` + stock `system_a`). The installer picks
+  `target = the inactive slot` → **slot B**, after checking the live slot equals `--expect-active-slot`.
+- In one transaction it: re-applies the **bootchain patch** (`install_bootchain`, donor), **Root-ADB-patches
+  `boot_B`** with our `adbkey.pub` (`patch_fireos_root_adb.py`), writes our **hassmic image to `system_B`**,
+  then **activates slot B** (`bcb-activate`). Any failure → **automatic rollback** to the pre-write
+  snapshot, RAM recovery stays up.
+- So **root is preserved**: the installer roots the target slot's boot itself — booting the inactive slot
+  does *not* lose root. **Slot A stays rooted + stock** as the rollback/fallback. The concern about losing
+  root by switching slots does not apply here.
 
-**Open question to resolve first — which slot.** Root (the Root-ADB patch) lives on **`boot_a`**, and
-the system was dumped from the **active slot A** (`ubiblock1_0`). echo-dot-assist's own text says the
-installer writes the **inactive** slot and never touches boot.img — but booting the inactive slot
-would boot its (stock, unrooted) boot image. Before flashing, confirm from `install_transaction.py`'s
-own options/docs exactly which system node it writes and whether it moves the BCB/active slot, and make
-sure the slot that ends up booting is the one whose **boot is rooted (A)** *and* whose **system carries
-hassmic**. Do not flash until that is settled.
+Prerequisites (note: these differ from the bare command the echo-dot-assist repack prints):
+
+- Run it **from the RAM recovery** that rooted the Echo (re-enter the exploit); `install_slot` refuses
+  outside recovery (`getprop ro.echo.recovery`). Not from the normal rooted OS.
+- `--images` needs **both** `system.img` (= our `firmware/crumpet/system-hassmic.img`, renamed) **and**
+  `boot.img` = the **stock** crumpet boot (unpatched). A clean copy is in the pre-root backup:
+  `installer/backup-01/mtd15-boot_b.bin` (slot B was left stock). *Not* `mtd13-boot_a.bin` if that was
+  dumped after patching — here backup-01 predates the root, so either is stock, but use the one verified
+  against the firmware.
+- `--adb-public-key ~/.android/adbkey.pub` — the only key Root-ADB will trust (screenless device).
+- `--donor-dir <NS6548/3252 donor cache>` (the one from the root step), `--expect-active-slot a`,
+  `--work <new empty dir>` (rollback snapshot; needs free disk).
+
+**Recommended:** drive it through `tools/install_echo.py` **Mode 1 (`--images`)** — the same top-level tool
+used for rooting — which wires `patch_fireos_root_adb.py` + `install_bootchain` + `install_transaction`
+together and handles slot activation, rather than calling `install_transaction.py` raw (which does **not**
+itself Root-ADB-patch the boot, and whose required `--expect-active-slot` the repack's printed command
+omits).
 
 **First boot can take several minutes** — not a brick. Logs: `/data/local/hassmic/boot.log`.
 
