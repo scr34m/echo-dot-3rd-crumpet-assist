@@ -1,0 +1,7 @@
+# Test 1 - data path proof (normal power-on, no Action button)
+# Expectation: a brief preloader-USB blip, which confirms the D+/D-/GND
+# test-pad soldering works and macOS enumerates the device without any driver.
+# Result: PASS.
+
+[13:54:41]  + 0e8d:2000  <-- PRELOADER USB  (data path works!)
+[13:54:44]  - 0e8d:2000

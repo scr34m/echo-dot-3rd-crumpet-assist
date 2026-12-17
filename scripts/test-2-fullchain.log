@@ -1,0 +1,11 @@
+# Test 2 - full boot chain (Action button held while applying power)
+# Expectation: reach LK Fastboot (0bb4:0c01) for run_crumpet_fastboot.py.
+# Result: PASS - and BROM (0e8d:0003) is also present on this unit, which is
+# the bonus rescue path many Crumpet units lack. LK Fastboot stayed up
+# (no removal line), i.e. the device was sitting in fastboot waiting for the host.
+
+[13:55:51]  + 0e8d:0003  <-- BROM download mode  bonus rescue path
+[13:55:56]  - 0e8d:0003
+[13:55:56]  + 0e8d:2000  <-- PRELOADER USB  (data path works!)
+[13:55:59]  - 0e8d:2000
+[13:56:03]  + 0bb4:0c01  <-- STOCK LK FASTBOOT  ready: run_crumpet_fastboot.py --check
